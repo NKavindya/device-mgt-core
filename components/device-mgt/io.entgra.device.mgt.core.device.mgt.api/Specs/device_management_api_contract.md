@@ -187,10 +187,9 @@ List enrolled devices with optional filters.
 
 | | |
 | --- | --- |
-| Method | `getDevices` |
 | Scope | `dm:devices:view` |
 | Permission | `/device-mgt/devices/owning-device/view` |
-| Success body | `DeviceList` |
+| Success body | Object containing `devices` and total `count` |
 
 **Query parameters**
 
@@ -208,10 +207,14 @@ List enrolled devices with optional filters.
 | `groupId` | int | — | Include devices in this group |
 | `excludeGroupId` | int | — | Exclude devices in this group |
 | `since` | string | — | Modified since (`EEE, d MMM yyyy HH:mm:ss Z`) |
-| `requireDeviceInfo` | boolean | — | Include extended device info |
+| `requireDeviceInfo` | boolean | `false` | Populate `deviceInfo` and device properties; application and feature inclusion follows the flags below. |
+| `requireApplications` | boolean | `true` | When `requireDeviceInfo=true`, include installed applications. `false` skips loading and populating applications. |
+| `requireFeatures` | boolean | `true` | When `requireDeviceInfo=true`, include device-type features. `false` skips populating features. |
 | `tag` | string[] | — | Tag filters |
 | `offset` | int | `0` | Pagination offset |
 | `limit` | int | `5` | Page size |
+
+**List enrichment:** When `requireDeviceInfo=true`, `deviceInfo` and device properties remain available even when either catalogue is excluded. Applications and features are independently included by default; an excluded catalogue is absent or empty. When `requireDeviceInfo` is not true, neither flag independently loads `deviceInfo`, applications or features. These rules apply to all list filters and conditional-date requests. The existing `dm:devices:view` authorization and tenant boundaries apply for every flag combination. Single-device detail and dedicated application retrieval retain their existing behavior.
 
 **Headers:** `If-Modified-Since` (optional)
 
@@ -223,14 +226,15 @@ List devices owned by the authenticated user.
 
 | | |
 | --- | --- |
-| Method | `getDeviceByUser` |
 | Scope | `dm:devices:view` |
 | Permission | `/device-mgt/devices/owning-device/view` |
-| Success body | `DeviceList` |
+| Success body | Object containing `devices` and total `count` |
 
 | Query | Type | Default | Description |
 | --- | --- | --- | --- |
-| `requireDeviceInfo` | boolean | — | Include extended device info |
+| `requireDeviceInfo` | boolean | `false` | Populate `deviceInfo` and device properties; application and feature inclusion follows the flags below. |
+| `requireApplications` | boolean | `true` | When `requireDeviceInfo=true`, include installed applications. `false` skips loading and populating applications. |
+| `requireFeatures` | boolean | `true` | When `requireDeviceInfo=true`, include device-type features. `false` skips populating features. |
 | `offset` | int | `0` | Pagination offset |
 | `limit` | int | `5` | Page size |
 
@@ -252,6 +256,8 @@ Advanced search using condition list.
 | --- | --- | --- | --- |
 | `offset` | int | `0` | Pagination offset |
 | `limit` | int | `5` | Page size |
+
+The list catalogue flags do not apply to this advanced-search endpoint. Its application attachment behavior is independent of paged-list enrichment.
 
 ---
 
