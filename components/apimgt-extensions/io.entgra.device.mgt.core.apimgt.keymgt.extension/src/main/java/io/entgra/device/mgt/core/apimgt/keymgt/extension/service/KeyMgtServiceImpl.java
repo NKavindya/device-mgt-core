@@ -446,13 +446,38 @@ public class KeyMgtServiceImpl implements KeyMgtService {
         try {
             ConsumerRESTAPIServices consumerRESTAPIServices =
                     KeyMgtDataHolder.getInstance().getConsumerRESTAPIServices();
-            io.entgra.device.mgt.core.apimgt.extension.rest.api.bean.APIMConsumer.Application[] applications =
-                    consumerRESTAPIServices.getAllApplications(applicationName);
-            if (applications.length == 1) {
-                return applications[0];
+            List<io.entgra.device.mgt.core.apimgt.extension.rest.api.bean.APIMConsumer.Application> applications =
+                    new ArrayList<>();
+            for (io.entgra.device.mgt.core.apimgt.extension.rest.api.bean.APIMConsumer.Application app :
+                    consumerRESTAPIServices.getAllApplications(applicationName)) {
+                if (Objects.equals(applicationName, app.getName())) {
+                    applications.add(app);
+                }
+            }
+            if (applications.size() == 1) {
+                return applications.get(0);
+            } else if (applications.size() > 1) {
+                io.entgra.device.mgt.core.apimgt.extension.rest.api.bean.APIMConsumer.Application selected =
+                        applications.get(0);
+                for (int i = 1; i < applications.size(); i++) {
+                    io.entgra.device.mgt.core.apimgt.extension.rest.api.bean.APIMConsumer.Application candidate =
+                            applications.get(i);
+                    boolean selectedHasKeys = selected.getKeys() != null && !selected.getKeys().isEmpty();
+                    boolean candidateHasKeys = candidate.getKeys() != null && !candidate.getKeys().isEmpty();
+                    if (candidateHasKeys && !selectedHasKeys) {
+                        selected = candidate;
+                    } else if (candidateHasKeys == selectedHasKeys
+                            && candidate.getSubscriptionCount() > selected.getSubscriptionCount()) {
+                        selected = candidate;
+                    }
+                }
+                log.warn("Found " + applications.size() + " applications named [ " + applicationName +
+                        " ]. Using applicationId [ " + selected.getApplicationId() + " ].");
+                return selected;
             } else {
                 String msg =
-                        "Found invalid number of applications. No of applications found from the APIM: " + applications.length;
+                        "Found invalid number of applications. No of applications found from the APIM: " +
+                                applications.size();
                 log.error(msg);
                 throw new KeyMgtException(msg);
             }

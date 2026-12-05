@@ -148,14 +148,35 @@ public class APIManagementProviderServiceImpl implements APIManagementProviderSe
         ConsumerRESTAPIServices consumerRESTAPIServices =
                 APIApplicationManagerExtensionDataHolder.getInstance().getConsumerRESTAPIServices();
         try {
-            List<Application> applications =
-                    Arrays.asList(consumerRESTAPIServices.getAllApplications(apiApplicationProfile.getApplicationName()));
+            String applicationName = apiApplicationProfile.getApplicationName();
+            // DevPortal ?query= may return non-exact matches; keep only exact name hits.
+            List<Application> applications = Arrays.stream(
+                            consumerRESTAPIServices.getAllApplications(applicationName))
+                    .filter(app -> Objects.equals(applicationName, app.getName()))
+                    .collect(Collectors.toList());
 
             if (applications.size() > 1) {
-                String msg = "Found more than one application with the same application name : [ " +
-                        apiApplicationProfile.getApplicationName() + " ]";
-                log.error(msg);
-                throw new APIManagerException(msg);
+                // Duplicates can appear after concurrent UI bootstrap / incomplete DevPortal cleanup.
+                // Prefer a subscribed/keyed app, delete the rest, then continue registration.
+                Application selected = selectPreferredApplication(applications);
+                log.warn("Found more than one application with the same application name : [ " +
+                        applicationName + " ]. Keeping applicationId [ " + selected.getApplicationId() +
+                        " ] and deleting " + (applications.size() - 1) + " duplicate(s).");
+                for (Application duplicate : applications) {
+                    if (Objects.equals(selected.getApplicationId(), duplicate.getApplicationId())) {
+                        continue;
+                    }
+                    try {
+                        consumerRESTAPIServices.deleteApplication(duplicate.getApplicationId());
+                        log.warn("Deleted duplicate API application [ " + duplicate.getApplicationId() +
+                                " ] named [ " + duplicate.getName() + " ]");
+                    } catch (APIServicesException | BadRequestException | UnexpectedResponseException e) {
+                        log.error("Failed to delete duplicate API application [ " +
+                                duplicate.getApplicationId() + " ] named [ " + duplicate.getName() + " ]", e);
+                    }
+                }
+                applications = new ArrayList<>();
+                applications.add(selected);
             }
 
             Set<APIInfo> apis = new HashSet<>();
@@ -175,6 +196,25 @@ public class APIManagementProviderServiceImpl implements APIManagementProviderSe
             log.error(msg, e);
             throw new APIManagerException(msg, e);
         }
+    }
+
+    /**
+     * Prefer an application that already has keys; otherwise prefer the one with more subscriptions.
+     */
+    private static Application selectPreferredApplication(List<Application> applications) {
+        Application preferred = applications.get(0);
+        for (int i = 1; i < applications.size(); i++) {
+            Application candidate = applications.get(i);
+            boolean preferredHasKeys = preferred.getKeys() != null && !preferred.getKeys().isEmpty();
+            boolean candidateHasKeys = candidate.getKeys() != null && !candidate.getKeys().isEmpty();
+            if (candidateHasKeys && !preferredHasKeys) {
+                preferred = candidate;
+            } else if (candidateHasKeys == preferredHasKeys
+                    && candidate.getSubscriptionCount() > preferred.getSubscriptionCount()) {
+                preferred = candidate;
+            }
+        }
+        return preferred;
     }
 
     /**
