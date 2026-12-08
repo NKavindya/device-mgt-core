@@ -142,6 +142,19 @@ public class CertificateManagementDAOFactory {
         return conn;
     }
 
+    /**
+     * Commit lifecycle cleanup without suppressing a database commit failure.
+     *
+     * @throws TransactionManagementException when the active transaction cannot commit
+     */
+    public static void commitTransactionChecked() throws TransactionManagementException {
+        try {
+            getConnection().commit();
+        } catch (SQLException e) {
+            throw new TransactionManagementException("Unable to commit certificate cleanup", e);
+        }
+    }
+
     public static void commitTransaction() {
         Connection conn = currentConnection.get();
         if (conn == null) {

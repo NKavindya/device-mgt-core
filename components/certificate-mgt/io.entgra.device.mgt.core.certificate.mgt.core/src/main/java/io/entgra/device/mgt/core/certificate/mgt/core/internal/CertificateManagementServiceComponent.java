@@ -30,6 +30,7 @@ import io.entgra.device.mgt.core.certificate.mgt.core.service.CertificateManagem
 import io.entgra.device.mgt.core.certificate.mgt.core.util.CertificateManagementConstants;
 import io.entgra.device.mgt.core.certificate.mgt.core.util.CertificateMgtSchemaInitializer;
 import io.entgra.device.mgt.core.device.mgt.core.service.DeviceManagementProviderService;
+import io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.osgi.framework.BundleContext;
@@ -68,6 +69,10 @@ public class CertificateManagementServiceComponent {
                 this.setupDeviceManagementSchema(dsConfig);
             }
             bundleContext.registerService(CertificateManagementService.class.getName(),
+                    CertificateManagementServiceImpl.getInstance(), null);
+
+            bundleContext.registerService(
+                    DeviceCertificateManagementService.class.getName(),
                     CertificateManagementServiceImpl.getInstance(), null);
 
             bundleContext.registerService(SCEPManager.class.getName(),

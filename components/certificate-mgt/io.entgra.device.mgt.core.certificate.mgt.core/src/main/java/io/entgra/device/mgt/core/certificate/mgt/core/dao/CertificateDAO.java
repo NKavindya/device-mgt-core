@@ -101,6 +101,18 @@ public interface CertificateDAO {
      */
     boolean removeCertificate(String serialNumber) throws CertificateManagementDAOException;
 
+    /**
+     * Remove all rows with exact tenant/device association and return their serial aliases.
+     * The caller owns the transaction; no pagination or fuzzy matching is used.
+     *
+     * @param deviceIdentifier exact device identifier
+     * @param tenantId authenticated tenant
+     * @return serial aliases of matching rows for cache invalidation
+     * @throws CertificateManagementDAOException when storage access fails
+     */
+    List<String> removeCertificatesByDeviceIdentifier(String deviceIdentifier, int tenantId)
+            throws CertificateManagementDAOException;
+
     List<CertificateResponse> searchCertificate(String serialNumber) throws CertificateManagementDAOException;
 
 }

@@ -36,10 +36,14 @@ import io.entgra.device.mgt.core.certificate.mgt.core.impl.KeyStoreReader;
 
 import io.entgra.device.mgt.core.device.mgt.common.exceptions.MetadataManagementException;
 import io.entgra.device.mgt.core.device.mgt.common.metadata.mgt.Metadata;
+import io.entgra.device.mgt.core.certificate.mgt.core.cache.impl.CertificateCacheManagerImpl;
+import io.entgra.device.mgt.core.device.mgt.common.exceptions.DeviceManagementException;
+import io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.bouncycastle.pkcs.PKCS10CertificationRequest;
+import org.wso2.carbon.context.PrivilegedCarbonContext;
 
 
 import java.io.InputStream;
@@ -48,8 +52,12 @@ import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 
-public class CertificateManagementServiceImpl implements CertificateManagementService {
+public class CertificateManagementServiceImpl implements CertificateManagementService,
+        DeviceCertificateManagementService {
 
     private static final Log log = LogFactory.getLog(CertificateManagementServiceImpl.class);
     private static CertificateManagementServiceImpl certificateManagementServiceImpl;
@@ -199,6 +207,65 @@ public class CertificateManagementServiceImpl implements CertificateManagementSe
                     "' from the certificate repository";
             log.error(msg, e);
             throw new CertificateManagementException(msg, e);
+        }
+    }
+
+    @Override
+    public void deleteCertificatesForDevices(List<String> deviceIdentifiers)
+            throws DeviceManagementException {
+        if (deviceIdentifiers == null || deviceIdentifiers.isEmpty()) {
+            return;
+        }
+        Set<String> identifiers = new LinkedHashSet<>();
+        for (String identifier : deviceIdentifiers) {
+            if (StringUtils.isNotBlank(identifier)) {
+                identifiers.add(identifier);
+            }
+        }
+        if (identifiers.isEmpty()) {
+            return;
+        }
+        int tenantId = PrivilegedCarbonContext.getThreadLocalCarbonContext().getTenantId();
+        List<String> serials = new ArrayList<>();
+        boolean transactionOpen = false;
+        boolean committed = false;
+        try {
+            CertificateManagementDAOFactory.beginTransaction();
+            transactionOpen = true;
+            CertificateDAO dao = CertificateManagementDAOFactory.getCertificateDAO();
+            for (String identifier : identifiers) {
+                serials.addAll(dao.removeCertificatesByDeviceIdentifier(identifier, tenantId));
+            }
+            CertificateManagementDAOFactory.commitTransactionChecked();
+            committed = true;
+        } catch (CertificateManagementDAOException e) {
+            String msg = "Unable to remove certificates for permanently deleted devices";
+            log.error(msg, e);
+            throw new DeviceManagementException(msg, e);
+        } catch (TransactionManagementException e) {
+            String msg = "Unable to commit certificate cleanup for permanently deleted devices";
+            log.error(msg, e);
+            throw new DeviceManagementException(msg, e);
+        } catch (RuntimeException e) {
+            String msg = "Unable to execute certificate cleanup for permanently deleted devices";
+            log.error(msg, e);
+            throw new DeviceManagementException(msg, e);
+        } finally {
+            if (transactionOpen) {
+                if (committed) {
+                    CertificateManagementDAOFactory.closeConnection();
+                } else {
+                    CertificateManagementDAOFactory.rollbackTransaction();
+                }
+            }
+        }
+        try {
+            CertificateCacheManagerImpl.getInstance()
+                    .removeCertificates(serials, tenantId);
+        } catch (RuntimeException e) {
+            String msg = "Unable to invalidate certificates for permanently deleted devices";
+            log.error(msg, e);
+            throw new DeviceManagementException(msg, e);
         }
     }
 

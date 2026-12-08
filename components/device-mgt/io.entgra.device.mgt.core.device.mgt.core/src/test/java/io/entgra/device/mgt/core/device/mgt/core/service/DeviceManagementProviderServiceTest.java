@@ -949,4 +949,68 @@ public class DeviceManagementProviderServiceTest extends BaseDeviceManagementTes
         cal.add(Calendar.DATE, -1);
         return cal.getTime();
     }
+    @org.testng.annotations.DataProvider(name = "certificateDeletionCases")
+    public Object[][] certificateDeletionCases() {
+        return new Object[][] {{"success"}, {"cleanup-failure"}, {"not-removed"}, {"service-unavailable"}};
+    }
+
+    @Test(dataProvider = "certificateDeletionCases")
+    public void testPermanentDeleteCertificateBoundary(String outcome) throws Exception {
+        DeviceManagementProviderServiceImpl provider = Mockito.spy((DeviceManagementProviderServiceImpl) deviceMgtService);
+        DeviceDAO dao = Mockito.mock(DeviceDAO.class);
+        Field daoField = DeviceManagementProviderServiceImpl.class.getDeclaredField("deviceDAO");
+        daoField.setAccessible(true);
+        daoField.set(provider, dao);
+        io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService cleanup = Mockito.mock(
+                io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService.class);
+        Device device = new Device();
+        device.setId(713243);
+        device.setType(DEVICE_TYPE);
+        device.setName("fixture-device");
+        device.setDeviceIdentifier("fixture-device-01");
+        EnrolmentInfo enrollment = new EnrolmentInfo();
+        enrollment.setId(713243);
+        enrollment.setStatus("not-removed".equals(outcome) ? EnrolmentInfo.Status.ACTIVE : EnrolmentInfo.Status.REMOVED);
+        device.setEnrolmentInfo(enrollment);
+        Mockito.when(dao.getDevicesByIdentifiers(Mockito.anyList(), Mockito.anyInt()))
+                .thenReturn(Collections.singletonList(device));
+        Mockito.doNothing().when(provider).removeDevicesFromCache(Mockito.anyList());
+        DeviceManagementDataHolder holder = DeviceManagementDataHolder.getInstance();
+        io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService originalCleanup =
+                holder.getDeviceCertificateManagementService();
+        io.entgra.device.mgt.core.realtime.notification.mgt.common.service.RealtimeNotificationManagementService original =
+                holder.getRealtimeNotificationManagementService();
+        holder.setRealtimeNotificationManagementService(Mockito.mock(
+                io.entgra.device.mgt.core.realtime.notification.mgt.common.service.RealtimeNotificationManagementService.class));
+        holder.setDeviceCertificateManagementService("service-unavailable".equals(outcome) ? null : cleanup);
+        if ("cleanup-failure".equals(outcome)) {
+            Mockito.doThrow(new DeviceManagementException("synthetic certificate failure"))
+                    .when(cleanup).deleteCertificatesForDevices(Mockito.anyList());
+        }
+        try {
+            List<String> requested = Arrays.asList("fixture-device-01", "fixture-not-found");
+            if ("not-removed".equals(outcome)) {
+                Assert.expectThrows(io.entgra.device.mgt.core.device.mgt.common.exceptions.InvalidDeviceException.class,
+                        () -> provider.deleteDevices(requested));
+            } else if (!"success".equals(outcome)) {
+                Assert.expectThrows(DeviceManagementException.class, () -> provider.deleteDevices(requested));
+            } else {
+                Assert.assertTrue(provider.deleteDevices(requested));
+            }
+            if ("success".equals(outcome) || "cleanup-failure".equals(outcome)) {
+                org.mockito.InOrder order = Mockito.inOrder(dao, cleanup);
+                order.verify(dao).deleteDevices(Mockito.anyList(), Mockito.anyList(), Mockito.anyList(),
+                        Mockito.anyList(), Mockito.anyInt());
+                order.verify(cleanup).deleteCertificatesForDevices(Collections.singletonList("fixture-device-01"));
+            } else {
+                Mockito.verifyZeroInteractions(cleanup);
+                Mockito.verify(dao, Mockito.never()).deleteDevices(Mockito.anyList(), Mockito.anyList(),
+                        Mockito.anyList(), Mockito.anyList(), Mockito.anyInt());
+            }
+        } finally {
+            holder.setDeviceCertificateManagementService(originalCleanup);
+            holder.setRealtimeNotificationManagementService(original);
+        }
+    }
+
 }

@@ -288,6 +288,40 @@ public abstract class AbstractCertificateDAOImpl implements CertificateDAO{
         }
     }
 
+    @Override
+    public List<String> removeCertificatesByDeviceIdentifier(String deviceIdentifier, int tenantId)
+            throws CertificateManagementDAOException {
+        List<String> serials = new ArrayList<>();
+        if (deviceIdentifier == null || deviceIdentifier.trim().isEmpty()) {
+            return serials;
+        }
+        String predicate = " WHERE TENANT_ID = ? AND DEVICE_IDENTIFIER = ?";
+        try {
+            Connection connection = getConnection();
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT SERIAL_NUMBER FROM DM_DEVICE_CERTIFICATE" + predicate)) {
+                statement.setInt(1, tenantId);
+                statement.setString(2, deviceIdentifier);
+                try (ResultSet result = statement.executeQuery()) {
+                    while (result.next()) {
+                        serials.add(result.getString("SERIAL_NUMBER"));
+                    }
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "DELETE FROM DM_DEVICE_CERTIFICATE" + predicate)) {
+                statement.setInt(1, tenantId);
+                statement.setString(2, deviceIdentifier);
+                statement.executeUpdate();
+            }
+            return serials;
+        } catch (SQLException e) {
+            String msg = "Unable to remove certificates associated with permanently deleted devices";
+            log.error(msg, e);
+            throw new CertificateManagementDAOException(msg, e);
+        }
+    }
+
     private Connection getConnection() throws SQLException {
         return CertificateManagementDAOFactory.getConnection();
     }

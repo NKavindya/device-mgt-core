@@ -29,6 +29,11 @@ import javax.cache.CacheConfiguration;
 import javax.cache.CacheManager;
 import javax.cache.Caching;
 import java.util.concurrent.TimeUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Collection;
 
 public class CertificateCacheManagerImpl implements CertificateCacheManager {
 
@@ -75,6 +80,31 @@ public class CertificateCacheManagerImpl implements CertificateCacheManager {
         return CertificateCacheManagerImpl.getCertificateCache().get(COMMON_NAME_PRE + commonName);
     }
 
+
+    @Override
+    public void removeCertificates(Collection<String> serialNumbers, int tenantId) {
+        DeviceManagementConfig config = DeviceConfigurationManager.getInstance().getDeviceManagementConfig();
+        if (serialNumbers.isEmpty() || !config.getDeviceCacheConfiguration().isEnabled()
+                || !config.getCertificateCacheConfiguration().isEnabled()) {
+            return;
+        }
+        Cache<String, CertificateResponse> cache = getCertificateCache();
+        if (cache == null) {
+            return;
+        }
+        Set<String> serials = new HashSet<>(serialNumbers);
+        List<String> keys = new ArrayList<>();
+        for (Cache.Entry<String, CertificateResponse> entry : cache) {
+            CertificateResponse certificate = entry.getValue();
+            if (certificate != null && certificate.getTenantId() == tenantId
+                    && serials.contains(certificate.getSerialNumber())) {
+                keys.add(entry.getKey());
+            }
+        }
+        for (String key : keys) {
+            cache.remove(key);
+        }
+    }
 
     private static CacheManager getCacheManager() {
         return Caching.getCacheManagerFactory().getCacheManager(CertificateCacheManagerImpl.CERTIFICATE_CACHE_MANAGER);

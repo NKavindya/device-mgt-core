@@ -102,6 +102,7 @@ import io.entgra.device.mgt.core.device.mgt.core.util.DeviceManagementSchemaInit
 import io.entgra.device.mgt.core.device.mgt.core.util.DeviceManagerUtil;
 import io.entgra.device.mgt.core.server.bootup.heartbeat.beacon.service.HeartBeatManagementService;
 import io.entgra.device.mgt.core.transport.mgt.email.sender.core.service.EmailSenderService;
+import io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.osgi.framework.BundleContext;
@@ -705,5 +706,23 @@ public class DeviceManagementServiceComponent {
         }
         DeviceManagementDataHolder.getInstance().setDeviceTypeGeneratorService(null);
     }
+
+    // Optional binding avoids a circular activation dependency; deletion fails closed if unavailable.
+    @Reference(
+            name = "device.certificate.management.service",
+            service = DeviceCertificateManagementService.class,
+            cardinality = ReferenceCardinality.OPTIONAL,
+            policy = ReferencePolicy.DYNAMIC,
+            unbind = "unsetDeviceCertificateManagementService")
+    protected void setDeviceCertificateManagementService(
+            DeviceCertificateManagementService service) {
+        DeviceManagementDataHolder.getInstance().setDeviceCertificateManagementService(service);
+    }
+
+    protected void unsetDeviceCertificateManagementService(
+            DeviceCertificateManagementService service) {
+        DeviceManagementDataHolder.getInstance().setDeviceCertificateManagementService(null);
+    }
+
 }
 

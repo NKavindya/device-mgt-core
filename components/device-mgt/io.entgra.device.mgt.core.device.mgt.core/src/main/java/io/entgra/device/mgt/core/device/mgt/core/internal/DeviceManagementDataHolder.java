@@ -54,6 +54,7 @@ import io.entgra.device.mgt.core.device.mgt.core.status.task.DeviceStatusTaskMan
 import io.entgra.device.mgt.core.device.mgt.core.task.DeviceTaskManagerService;
 import io.entgra.device.mgt.core.device.mgt.core.traccar.api.service.DeviceAPIClientService;
 import io.entgra.device.mgt.core.transport.mgt.email.sender.core.service.EmailSenderService;
+import io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService;
 import org.wso2.carbon.ntask.core.service.TaskService;
 import org.wso2.carbon.registry.core.service.RegistryService;
 import org.wso2.carbon.user.core.service.RealmService;
@@ -66,6 +67,18 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 
 public class DeviceManagementDataHolder {
+
+    private volatile DeviceCertificateManagementService deviceCertificateManagementService;
+
+    /** @return the bound certificate lifecycle service, or null while unavailable */
+    public DeviceCertificateManagementService getDeviceCertificateManagementService() {
+        return deviceCertificateManagementService;
+    }
+
+    /** @param service the certificate lifecycle service supplied by OSGi */
+    public void setDeviceCertificateManagementService(DeviceCertificateManagementService service) {
+        this.deviceCertificateManagementService = service;
+    }
 
     private static final DeviceManagementDataHolder thisInstance = new DeviceManagementDataHolder();
     private RealmService realmService;

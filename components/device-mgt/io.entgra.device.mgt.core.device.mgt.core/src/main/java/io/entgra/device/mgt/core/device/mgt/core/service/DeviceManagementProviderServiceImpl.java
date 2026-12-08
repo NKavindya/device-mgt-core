@@ -167,6 +167,7 @@ import io.entgra.device.mgt.core.transport.mgt.email.sender.core.EmailSendingFai
 import io.entgra.device.mgt.core.transport.mgt.email.sender.core.EmailTransportNotConfiguredException;
 import io.entgra.device.mgt.core.transport.mgt.email.sender.core.TypedValue;
 import io.entgra.device.mgt.core.transport.mgt.email.sender.core.service.EmailSenderService;
+import io.entgra.device.mgt.core.device.mgt.common.spi.DeviceCertificateManagementService;
 import org.wso2.carbon.stratos.common.beans.TenantInfoBean;
 import org.wso2.carbon.tenant.mgt.services.TenantMgtAdminService;
 import org.wso2.carbon.user.api.UserStoreException;
@@ -980,6 +981,14 @@ public class DeviceManagementProviderServiceImpl implements DeviceManagementProv
             log.debug("Permanently deleting the details of devices : " + validDeviceIdentifiers);
         }
 
+        DeviceCertificateManagementService certificateService =
+                DeviceManagementDataHolder.getInstance().getDeviceCertificateManagementService();
+        if (certificateService == null) {
+            String msg = "Certificate cleanup service is unavailable for permanent device deletion";
+            log.error(msg);
+            throw new DeviceManagementException(msg);
+        }
+
         try {
             try {
                 DeviceManagementDataHolder.getInstance().getRealtimeNotificationManagementService()
@@ -1004,6 +1013,13 @@ public class DeviceManagementProviderServiceImpl implements DeviceManagementProv
                     // Here, that exception is caught and a DeviceManagementDAOException is thrown
                     throw new DeviceManagementDAOException(msg, e);
                 }
+            }
+            try {
+                certificateService.deleteCertificatesForDevices(validDeviceIdentifiers);
+            } catch (DeviceManagementException e) {
+                String msg = "Error occurred while cleaning certificates for permanently deleted devices";
+                log.error(msg, e);
+                throw new DeviceManagementDAOException(msg, e);
             }
             DeviceManagementDAOFactory.commitTransaction();
             this.removeDevicesFromCache(deviceCacheKeyList);
