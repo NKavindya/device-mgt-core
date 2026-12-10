@@ -67,6 +67,8 @@ import org.wso2.carbon.context.CarbonContext;
 import org.wso2.carbon.context.PrivilegedCarbonContext;
 import io.entgra.device.mgt.core.device.mgt.common.ActivityPaginationRequest;
 import io.entgra.device.mgt.core.device.mgt.common.Device;
+import io.entgra.device.mgt.core.certificate.mgt.common.exception.DeviceCertificateException;
+import io.entgra.device.mgt.core.certificate.mgt.common.service.DeviceCertificateService;
 import io.entgra.device.mgt.core.device.mgt.common.DeviceEnrollmentInfoNotification;
 import io.entgra.device.mgt.core.device.mgt.common.DeviceIdentifier;
 import io.entgra.device.mgt.core.device.mgt.common.DeviceManager;
@@ -975,6 +977,20 @@ public class DeviceManagementProviderServiceImpl implements DeviceManagementProv
             String msg = "No device IDs found for the device identifiers '" + deviceIdentifiers + "'";
             log.error(msg);
             throw new InvalidDeviceException(msg);
+        }
+        DeviceCertificateService certificateService = DeviceManagementDataHolder.getInstance()
+                .getDeviceCertificateService();
+        if (certificateService == null) {
+            String message = "Device certificate cleanup service is unavailable";
+            log.error(message);
+            throw new DeviceManagementException(message);
+        }
+        try {
+            certificateService.deleteCertificatesForDevices(validDeviceIdentifiers);
+        } catch (DeviceCertificateException e) {
+            String message = "Error occurred while deleting the certificates of the devices";
+            log.error(message, e);
+            throw new DeviceManagementException(message, e);
         }
         if (log.isDebugEnabled()) {
             log.debug("Permanently deleting the details of devices : " + validDeviceIdentifiers);

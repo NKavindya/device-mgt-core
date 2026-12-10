@@ -37,6 +37,10 @@
     <dependencies>
         <dependency>
             <groupId>io.entgra.device.mgt.core</groupId>
+            <artifactId>io.entgra.device.mgt.core.certificate.mgt.common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.entgra.device.mgt.core</groupId>
             <artifactId>io.entgra.device.mgt.core.certificate.mgt.core</artifactId>
         </dependency>
         <dependency>
@@ -108,6 +112,9 @@
                                 </properties>
                             </adviceFile>
                             <bundles>
+                                <bundleDef>
+                                    io.entgra.device.mgt.core:io.entgra.device.mgt.core.certificate.mgt.common:${io.entgra.device.mgt.core.version}
+                                </bundleDef>
                                 <bundleDef>
                                     io.entgra.device.mgt.core:io.entgra.device.mgt.core.certificate.mgt.core:${io.entgra.device.mgt.core.version}
                                 </bundleDef>

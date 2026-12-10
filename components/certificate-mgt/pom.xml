@@ -33,6 +33,7 @@
     <url>https://entgra.io</url>
 
     <modules>
+        <module>io.entgra.device.mgt.core.certificate.mgt.common</module>
         <module>io.entgra.device.mgt.core.certificate.mgt.core</module>
         <module>io.entgra.device.mgt.core.certificate.mgt.api</module>
         <module>io.entgra.device.mgt.core.certificate.mgt.cert.admin.api</module>

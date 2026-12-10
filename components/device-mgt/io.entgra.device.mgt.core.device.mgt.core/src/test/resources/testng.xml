@@ -45,6 +45,7 @@
         <classes>
             <class name="io.entgra.device.mgt.core.device.mgt.core.service.DeviceManagementProviderServiceTest"/>
             <class name="io.entgra.device.mgt.core.device.mgt.core.service.DeviceListEnrichmentTest"/>
+            <class name="io.entgra.device.mgt.core.device.mgt.core.service.DeviceCertificateLifecycleTest"/>
             <class name="io.entgra.device.mgt.core.device.mgt.core.app.mgt.ApplicationManagementProviderServiceTest"/>
             <class name="io.entgra.device.mgt.core.device.mgt.core.service.GroupManagementProviderServiceTest"/>
             <class name="io.entgra.device.mgt.core.device.mgt.core.service.TagManagementProviderServiceTest"/>

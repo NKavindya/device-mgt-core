@@ -25,8 +25,10 @@ import io.entgra.device.mgt.core.certificate.mgt.core.dao.CertificateManagementD
 import io.entgra.device.mgt.core.certificate.mgt.core.exception.CertificateManagementException;
 import io.entgra.device.mgt.core.certificate.mgt.core.scep.SCEPManager;
 import io.entgra.device.mgt.core.certificate.mgt.core.scep.SCEPManagerImpl;
+import io.entgra.device.mgt.core.certificate.mgt.common.service.DeviceCertificateService;
 import io.entgra.device.mgt.core.certificate.mgt.core.service.CertificateManagementService;
 import io.entgra.device.mgt.core.certificate.mgt.core.service.CertificateManagementServiceImpl;
+import io.entgra.device.mgt.core.certificate.mgt.core.service.DeviceCertificateServiceImpl;
 import io.entgra.device.mgt.core.certificate.mgt.core.util.CertificateManagementConstants;
 import io.entgra.device.mgt.core.certificate.mgt.core.util.CertificateMgtSchemaInitializer;
 import io.entgra.device.mgt.core.device.mgt.core.service.DeviceManagementProviderService;
@@ -69,6 +71,9 @@ public class CertificateManagementServiceComponent {
             }
             bundleContext.registerService(CertificateManagementService.class.getName(),
                     CertificateManagementServiceImpl.getInstance(), null);
+
+            bundleContext.registerService(DeviceCertificateService.class.getName(),
+                    new DeviceCertificateServiceImpl(), null);
 
             bundleContext.registerService(SCEPManager.class.getName(),
                     new SCEPManagerImpl(), null);

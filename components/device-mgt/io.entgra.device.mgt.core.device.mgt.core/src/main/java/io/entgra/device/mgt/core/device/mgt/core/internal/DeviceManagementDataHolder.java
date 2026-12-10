@@ -26,6 +26,7 @@ import io.entgra.device.mgt.core.device.mgt.common.metadata.mgt.DeviceStatusMana
 import io.entgra.device.mgt.core.device.mgt.core.service.DeviceFeatureOperations;
 import io.entgra.device.mgt.core.realtime.notification.mgt.common.service.RealtimeNotificationManagementService;
 import io.entgra.device.mgt.core.server.bootup.heartbeat.beacon.service.HeartBeatManagementService;
+import io.entgra.device.mgt.core.certificate.mgt.common.service.DeviceCertificateService;
 import org.wso2.carbon.context.PrivilegedCarbonContext;
 import io.entgra.device.mgt.core.device.mgt.common.DeviceStatusTaskPluginConfig;
 import io.entgra.device.mgt.core.device.mgt.common.OperationMonitoringTaskConfig;
@@ -106,6 +107,7 @@ public class DeviceManagementDataHolder {
     private DeviceManagementStartupHandler deviceManagementStartupHandler;
     private DeviceFirmwareModelManagementService deviceFirmwareModelManagementService;
     private RealtimeNotificationManagementService realtimeNotificationManagementService;
+    private volatile DeviceCertificateService deviceCertificateService;
     private DeviceFeatureOperations deviceFeatureOperations;
 
     private final Map<DeviceType, DeviceStatusTaskPluginConfig> deviceStatusTaskPluginConfigs = Collections.synchronizedMap(
@@ -487,6 +489,14 @@ public class DeviceManagementDataHolder {
 
     public void setRealtimeNotificationManagementService(RealtimeNotificationManagementService notificationManagementService) {
         this.realtimeNotificationManagementService = notificationManagementService;
+    }
+
+    public DeviceCertificateService getDeviceCertificateService() {
+        return deviceCertificateService;
+    }
+
+    public void setDeviceCertificateService(DeviceCertificateService service) {
+        this.deviceCertificateService = service;
     }
 
     public DeviceFeatureOperations getDeviceFeatureOperations() {
