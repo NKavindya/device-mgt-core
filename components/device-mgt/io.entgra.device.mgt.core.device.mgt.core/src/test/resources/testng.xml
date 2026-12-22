@@ -64,6 +64,7 @@
             <class name="io.entgra.device.mgt.core.device.mgt.core.search.SearchMgtUtilTest"/>
             <class name="io.entgra.device.mgt.core.device.mgt.core.cache.DeviceCacheManagerImplTest"/>
             <class name="io.entgra.device.mgt.core.device.mgt.core.service.GroupManagementProviderServiceNegativeTest"/>
+            <class name="io.entgra.device.mgt.core.device.mgt.core.metadata.mgt.MetadataTenantSelectionTest"/>
         </classes>
     </test>
 </suite>
